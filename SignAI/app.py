@@ -1,3 +1,6 @@
+# pyright: reportAttributeAccessIssue=false
+# pyright: reportWildcardImportFromLibrary=false
+
 import csv
 import copy
 import argparse
@@ -14,7 +17,10 @@ from tkinter import *
 from tkinter import ttk
 from PIL import Image, ImageTk
 import time
-from gingerit.gingerit import GingerIt
+try:
+    from gingerit.gingerit import GingerIt  # type: ignore[reportMissingImports]
+except ImportError:
+    GingerIt = None
 
 
 
@@ -98,7 +104,7 @@ def main():
         root = Tk()
         root.title("Sign.AI")
         root.geometry("1200x600")
-        photo = PhotoImage(file = "images\logo.png")
+        photo = PhotoImage(file = "images/logo.png")
         root.iconphoto(False,photo)
         root.config(bg="#1C1C1C")
 
@@ -223,9 +229,12 @@ def main():
                         count=0
                         if sign == "fullstop":
                             var = expression
-                            parser = GingerIt()
-                            res = parser.parse(var)
-                            result = res['result']
+                            if GingerIt is None:
+                                result = var
+                            else:
+                                parser = GingerIt()
+                                res = parser.parse(var)
+                                result = res['result']
                             translatedText = argostranslate.translate.translate(result, from_code, to_code)
                             add_input(f'{len(stored_inputs)} : {result}\nHindi : {translatedText}')
                             cls()

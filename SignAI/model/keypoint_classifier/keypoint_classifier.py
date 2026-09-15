@@ -1,5 +1,11 @@
 import numpy as np
-import tensorflow as tf
+try:
+    import tensorflow as tf  # type: ignore[reportMissingImports]
+except ImportError:
+    from tflite_runtime import interpreter as tflite
+    from types import SimpleNamespace
+
+    tf = SimpleNamespace(lite=tflite)
 
 
 class KeyPointClassifier(object):

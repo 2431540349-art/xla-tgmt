@@ -1,24 +1,24 @@
-# SIGN.AI:  Sign Language Recognition and Translation <img src="https://media.giphy.com/media/hvRJCLFzcasrR4ia7z/giphy.gif" width="3%"></a>
+# SIGN.AI: Nhận diện và Dịch Ngôn ngữ Ký hiệu <img src="https://media.giphy.com/media/hvRJCLFzcasrR4ia7z/giphy.gif" width="3%"></a>
 <br />
 <p align="center">
   <img src="docs/logo2.png" width="150">
   <br />
   <br /></p><hr>
-Sign.AI is a Sign Language Recognition and Translation application built on top of MediaPipe Framework and it uses ComputerVision to Detect Hand Signs from a user's video capture device. SignAI is accurate and also has the capability to autocorrect words and phrase sentences using GingerIT. Sign.AI also provides Hindi Translation for predictions with the help of argostranslate.
+Sign.AI là ứng dụng nhận diện và dịch ngôn ngữ ký hiệu được xây dựng trên nền tảng MediaPipe Framework; ứng dụng sử dụng công nghệ Thị giác Máy tính (Computer Vision) để phát hiện các ký hiệu tay từ thiết bị quay video của người dùng. Sign.AI hoạt động với độ chính xác cao và có khả năng tự động sửa lỗi từ cũng như hoàn thiện câu nhờ tích hợp GingerIT. Ngoài ra, Sign.AI còn hỗ trợ dịch kết quả nhận diện sang tiếng Hindi thông qua thư viện argostranslate.
 
-### Features:
-* Real-time hand detection and tracking using MediaPipe.
-* Hand gesture recognition using a trained TensorFlow model.
-* Graphical user interface for visualizing hand detection and recognized gestures.
-* Sentence framing using NLP
-* Translated predictions in Hindi and English
+### Tính năng:
+* Phát hiện và theo dõi bàn tay theo thời gian thực sử dụng MediaPipe.
+* Nhận diện cử chỉ tay bằng mô hình TensorFlow đã được huấn luyện.
+* Giao diện người dùng trực quan hóa quá trình phát hiện bàn tay và các cử chỉ được nhận diện.
+* Xây dựng và hoàn thiện câu sử dụng NLP (Xử lý Ngôn ngữ Tự nhiên).
+* Kết quả dịch sang tiếng Hindi và tiếng Anh.
 
-## Requirements and Installation
-### HARDWARE REQUIREMENTS:  
+## Yêu cầu và Cài đặt
+### YÊU CẦU PHẦN CỨNG:
 
-• System Processor: Core i3  
-• Hard Disk: 50GB 
-• Ram: 8 GB  
+• Bộ vi xử lý (CPU): Core i3  
+• Ổ cứng: 50GB 
+• RAM: 8 GB 
 
 ### SOFTWARE REQUIREMENTS:  
 
@@ -27,9 +27,12 @@ Sign.AI is a Sign Language Recognition and Translation application built on top 
 • Platform: Jupiter Notebook, Pycharm IDE, VSCode
 
 ``` 
-conda env create -f environment.yml
-conda activate project1
+python -m venv env
+.\env\Scripts\Activate.ps1
+pip install -r requirements.txt --use-deprecated=legacy-resolver
+cd SignAI
 python app.py
+
 ```
 ## Structure:
 ```bash    
@@ -72,6 +75,5 @@ SignAI
   <br /></p>
 
 # Contact
-If you have any questions, suggestions, or feedback, please feel free to contact me at kartik11721@gmail.com <br />
-Project Team : Kartik Kumar, Satya Sangram Pattnaik, Deepak, Narendra Tiwari <br /><br />
+
 <a href="https://www.buymeacoffee.com/kartik11721" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>
