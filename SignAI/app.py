@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageTk
 from model.keypoint_classifier.keypoint_classifier import KeyPointClassifier
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Các đường dẫn model, nhãn, dữ liệu thu thập và tài nguyên giao diện.
 LABELS_PATH = os.path.join(
     BASE_DIR, "model", "keypoint_classifier", "keypoint_classifier_label.csv"
 )
@@ -97,6 +98,7 @@ CONNECTION_STYLE = mp_drawing.DrawingSpec(color=(255, 255, 255), thickness=2, ci
 
 def translate_sentence_with_gemini(text):
     """Restore Vietnamese diacritics and sentence wording with Gemini."""
+    # Gọi API chỉ khi người dùng yêu cầu hoàn thiện câu; API key đọc từ biến môi trường.
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError(
@@ -153,6 +155,7 @@ RESULT_FONT = load_vietnamese_font(28)
 
 def get_args():
     """Parse camera and MediaPipe runtime arguments."""
+    # Các tham số có thể truyền khi chạy app để chọn camera, kích thước và ngưỡng nhận diện.
     parser = argparse.ArgumentParser()
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--width", help="cap width", type=int, default=1280)
@@ -175,6 +178,7 @@ def get_args():
 
 def calc_landmark_list(image, landmarks):
     """Convert normalized MediaPipe landmarks to pixel coordinates."""
+    # MediaPipe trả tọa độ tương đối 0..1; đổi sang tọa độ pixel của khung hình.
     image_width, image_height = image.shape[1], image.shape[0]
     landmark_point = []
 
@@ -189,6 +193,7 @@ def calc_landmark_list(image, landmarks):
 def pre_process_landmark(landmark_list):
     """Normalize landmark coordinates relative to wrist and max absolute scale."""
     temp_landmark_list = copy.deepcopy(landmark_list)
+    # Dời gốc tọa độ về cổ tay để giảm ảnh hưởng vị trí bàn tay trong khung hình.
     base_x, base_y = 0, 0
     for index, landmark_point in enumerate(temp_landmark_list):
         if index == 0:
@@ -196,6 +201,7 @@ def pre_process_landmark(landmark_list):
         temp_landmark_list[index][0] -= base_x
         temp_landmark_list[index][1] -= base_y
 
+    # Làm phẳng 21 cặp tọa độ thành 42 đặc trưng và chuẩn hóa về khoảng gần [-1, 1].
     temp_landmark_list = list(itertools.chain.from_iterable(temp_landmark_list))
     max_value = max(list(map(abs, temp_landmark_list))) or 1.0
     return [n / max_value for n in temp_landmark_list]
@@ -203,6 +209,8 @@ def pre_process_landmark(landmark_list):
 
 def logging_csv(number, mode, landmark_list, times_captured):
     """Append keypoint sample to CSV when in collection mode."""
+    # Chỉ ghi thêm một dòng (mã nhãn + landmark) trong chế độ thu thập.
+    # Việc thêm nhãn/mẫu ở đây không tự huấn luyện lại mô hình.
     if mode == 0:
         return 0
     if mode == 1:
@@ -215,6 +223,7 @@ def logging_csv(number, mode, landmark_list, times_captured):
 
 def draw_info_text(image, img_width, confidence, hand_sign_text):
     """Draw the current gesture result at the top-left of the BGR video frame."""
+    # Chỉ hiện chữ dự đoán trực tiếp trên ảnh khi độ tin cậy đạt ngưỡng 70%.
     if hand_sign_text != "" and confidence >= 0.7:
         info_text = f"Kết quả: {hand_sign_text}"
         pil_image = Image.fromarray(cv.cvtColor(image, cv.COLOR_BGR2RGB))
@@ -289,7 +298,7 @@ def resize_to_fit(pil_image, max_width, max_height, sharpen=False):
     resampling = getattr(Image, "Resampling", Image).LANCZOS
     resized = pil_image.resize(new_size, resampling)
     if sharpen:
-        resized = resized.filter(ImageFilter.UnsharpMask(radius=1.0, percent=55, threshold=3))
+        resized = resized.filter(ImageFilter.UnsharpMask(radius=1, percent=55, threshold=3))
     return resized
 
 
@@ -490,6 +499,7 @@ class SignLanguageApp:
 
     def __init__(self, args):
         self.args = args
+        # Trạng thái ứng dụng: chế độ, ký tự ổn định, câu đang ghép và lịch sử.
         self.running = True
         self.mode = 0
         self.number = 0
@@ -508,6 +518,7 @@ class SignLanguageApp:
         self._chart_photo = None
         self._logo_photo = None
 
+        # Tạo cửa sổ Tkinter, thiết lập giao diện và xử lý sự kiện đóng cửa sổ.
         self.root = tk.Tk()
         self.root.title(WINDOW_TITLE)
         self.root.geometry("1500x850")
@@ -520,8 +531,10 @@ class SignLanguageApp:
         self._build_ui()
         self._bind_shortcuts()
 
+        # Nạp tên nhãn và mô hình TFLite đã huấn luyện để dự đoán thời gian thực.
         self.labels = self._load_labels()
         self.keypoint_classifier = KeyPointClassifier(model_path=MODEL_PATH)
+        # MediaPipe phát hiện landmark bàn tay; tối đa hai tay trong mỗi khung hình.
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(
             static_image_mode=args.use_static_image_mode,
@@ -530,6 +543,7 @@ class SignLanguageApp:
             min_tracking_confidence=args.min_tracking_confidence,
         )
 
+        # Mở camera và yêu cầu độ phân giải đầu vào.
         self.cap = cv.VideoCapture(args.device)
         self.cap.set(cv.CAP_PROP_FRAME_WIDTH, args.width)
         self.cap.set(cv.CAP_PROP_FRAME_HEIGHT, args.height)
@@ -984,6 +998,7 @@ class SignLanguageApp:
     def _on_mode_normal(self, event):
         if event.widget is self.word_entry:
             return
+        # Phím N chuyển về nhận diện; phím K mở chế độ thu mẫu.
         self.mode = 0
         self._set_status_badge("● Đang nhận diện", THEME["green_soft"], THEME["green"])
 
@@ -1001,6 +1016,7 @@ class SignLanguageApp:
         if not sign_name:
             return
         with open(LABELS_PATH, mode="a", newline="", encoding="utf-8-sig") as f:
+            # Thêm tên nhãn vào cuối file; mã của nhãn mới là vị trí dòng cuối.
             csv.writer(f).writerow([sign_name])
         self.labels = self._load_labels()
         self.number = len(self.labels) - 1
@@ -1009,6 +1025,7 @@ class SignLanguageApp:
         self._set_status_badge("● Thu thập mẫu", THEME["ig_amber_soft"], THEME["ig_amber"])
 
     def _load_labels(self):
+        # Thứ tự các dòng phải khớp thứ tự mã lớp đầu ra của mô hình.
         with open(LABELS_PATH, encoding="utf-8-sig") as f:
             return [row[0] for row in csv.reader(f) if row]
 
@@ -1037,6 +1054,7 @@ class SignLanguageApp:
 
     def append_sign(self, sign):
         """Append a recognized character to the active word buffer."""
+        # Đưa ký tự được nhận diện vào ô từ hiện tại và xóa kết quả AI cũ nếu có.
         self._sync_expression_from_entry()
         if sign == " " and (not self.expression or self.expression.endswith(" ")):
             return
@@ -1062,6 +1080,7 @@ class SignLanguageApp:
 
     def finish_word(self):
         """Commit the assembled word to history and clear the current word box."""
+        # Chốt từ hiện tại vào lịch sử rồi xóa bộ đệm để bắt đầu từ tiếp theo.
         self._sync_expression_from_entry()
         word = self.expression.strip()
         if not word:
@@ -1091,6 +1110,7 @@ class SignLanguageApp:
         self.root.after(1200, lambda: self.copy_btn.set_text("Sao chép"))
 
     def translate_sentence(self):
+        # Chạy yêu cầu AI nền để giao diện không bị treo trong lúc chờ mạng.
         sentence = self._assembled_sentence()
         if not sentence:
             messagebox.showwarning(
@@ -1112,6 +1132,7 @@ class SignLanguageApp:
         ).start()
 
     def _translate_sentence_in_background(self, sentence):
+        # Luồng nền không cập nhật Tkinter trực tiếp; kết quả được gửi qua queue.
         try:
             result = translate_sentence_with_gemini(sentence)
         except (requests.RequestException, RuntimeError, ValueError) as error:
@@ -1120,6 +1141,7 @@ class SignLanguageApp:
             self._ai_queue.put((sentence, result, ""))
 
     def _poll_ai_result(self):
+        # Luồng giao diện định kỳ lấy kết quả từ queue và cập nhật các widget.
         try:
             while True:
                 sentence, result, error = self._ai_queue.get_nowait()
@@ -1199,9 +1221,11 @@ class SignLanguageApp:
         if not self.running:
             return
 
+        # Đọc từng khung hình camera; toàn bộ nhận diện được lặp lại theo nhịp UI.
         if self.cap.isOpened():
             ret, image = self.cap.read()
             if ret:
+                # Lật ngang để hình trên màn hình giống soi gương, rồi chuyển sang RGB cho MediaPipe.
                 image = cv.flip(image, 1)
                 debug_image = copy.deepcopy(image)
                 rgb_image = cv.cvtColor(image, cv.COLOR_BGR2RGB)
@@ -1212,6 +1236,7 @@ class SignLanguageApp:
                 detected_sign = ""
                 confidence = 0.0
 
+                # Nếu phát hiện tay, chuẩn hóa landmark về cùng định dạng 84 số mà model đã học.
                 if results.multi_hand_landmarks is not None:
                     no_of_hands = len(results.multi_hand_landmarks)
                     pre_processed_landmark_list = []
@@ -1230,6 +1255,7 @@ class SignLanguageApp:
                                 connection_drawing_spec=CONNECTION_STYLE,
                             )
                     elif no_of_hands == 1:
+                        # Với một tay, chèn 42 số 0 cho tay còn thiếu để đủ 84 đầu vào.
                         pre_processed_landmark_list = [0.0] * 42
                         for hand_landmarks in results.multi_hand_landmarks:
                             landmark_list = calc_landmark_list(debug_image, hand_landmarks)
@@ -1246,17 +1272,20 @@ class SignLanguageApp:
                     else:
                         pre_processed_landmark_list = [0.0] * 84
 
+                    # Ghi mẫu nếu đang thu thập; nếu không, hàm không ghi file.
                     self.times_captured = logging_csv(
                         self.number,
                         self.mode,
                         pre_processed_landmark_list,
                         self.times_captured,
                     )
+                    # Mô hình trả về mã lớp và xác suất; tra mã lớp thành tên ký hiệu.
                     hand_sign_id, confidence = self.keypoint_classifier(
                         pre_processed_landmark_list
                     )
                     detected_sign = self.labels[hand_sign_id]
 
+                    # Chỉ thêm ký hiệu khi xác suất >= 85% và kết quả ổn định qua nhiều khung hình.
                     if confidence >= 0.85:
                         self.space_count = 0
                         if self.prev_char == detected_sign:
@@ -1282,6 +1311,7 @@ class SignLanguageApp:
                         detected_sign,
                     )
                 else:
+                    # Không thấy tay liên tục đủ lâu thì chèn dấu cách giữa các từ.
                     self.space_count += 1
                     self._sync_expression_from_entry()
                     if (
@@ -1292,6 +1322,7 @@ class SignLanguageApp:
                         self.append_sign(" ")
                         self.space_count = 0
 
+                # Cập nhật nhãn/độ tin cậy trên giao diện và hiển thị khung hình đã vẽ landmark.
                 self._update_letter_indicator(detected_sign, confidence)
 
                 display_rgb = cv.cvtColor(debug_image, cv.COLOR_BGR2RGB)
@@ -1306,12 +1337,14 @@ class SignLanguageApp:
                 self._photo_ref = ImageTk.PhotoImage(pil_frame)
                 self.video_label.configure(image=self._photo_ref, text="")
 
+        # Lên lịch xử lý khung hình tiếp theo mà không khóa vòng lặp giao diện.
         if self.running:
             self.root.after(10, self._process_frame)
 
     def on_close(self):
         if not self.running:
             return
+        # Dừng vòng lặp, giải phóng camera và đóng cửa sổ an toàn.
         self.running = False
         if self.cap is not None and self.cap.isOpened():
             self.cap.release()
@@ -1325,6 +1358,7 @@ class SignLanguageApp:
 
 
 def main():
+    # Điểm bắt đầu chương trình: đọc tham số, tạo ứng dụng và chạy giao diện.
     args = get_args()
     app = SignLanguageApp(args)
     app.run()
